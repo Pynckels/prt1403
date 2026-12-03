@@ -4,10 +4,6 @@ Print a text file to PDF in IBM 1403 retro style
 
 ![Fortran source code example](tests/testOut/test2.png)
 
-## Note
-
-This is a work in progress, constructive comments are appreciated.
-
 ---
 
 ## Examples
@@ -16,19 +12,29 @@ Examples of what can be done with prt1403 can be found at https://github.com/Pyn
 
 The commands to create the examples can be found at https://github.com/Pynckels/prt1403/blob/main/tests/runtests.sh
 
+### Using prt1403 with DosBox-X
+
+For instructions on configuring DosBox-X to use prt1403, please refer to the following video: [![Retro printing with DosBox-x](https://img.youtube.com/vi/yY5HkZ3TIJM/0.jpg)](https://youtu.be/yY5HkZ3TIJM)
+
+### Using prt1403 with Geany
+
+To configure Geany:
+
+- In the menu, go to `Edit -> Preferences -> Printing`
+- Select `Use an external command for printing`
+- Set the command to: `$HOME/.local/bin/prt1403 -e -y -u GEANY -j %e -o "%p/%e.pdf" "%p/%f"`
+
 ### Using prt1403 with SDL Hercules Hyperion (in SOCKDEV mode)
 
-**This is a work in progress. Constructive comments are appreciated.**
+This part of the documentation is a work in progress.
 
 ### Using prt1403 with SDL Hercules Hyperion (in PIPELINE mode)
 
 prt1403 can be used with [SDL Hercules Hyperion](https://github.com/SDL-Hercules-390/hyperion) to turn the output of an emulated 1403 printer into PDF files. Hercules pipes everything printed on a device to the helper program `hercules_prt1403_pipe`, which saves it as a `.spool` file in a host directory. When the printer is re-initialized with `devinit`, the spooled file is converted to a `.pdf` file with `prt1403`.
 
-#### Setup
+1. **Setup - step 1 - Install the helper program.** Copy `hercules_1403_pipe` to a directory in your `PATH`. The Linux install below shows exactly this.
 
-1. **Install the helper program.** Copy `hercules_1403_pipe` to a directory in your `PATH`. The Linux install below shows exactly this.
-
-2. **Configure the printers** in your Hercules `.conf` file. Anything printed on these devices is piped to `hercules_1403_pipe`, which writes to the given directory. Giving each printer its own directory prevents race conditions in the conversion program. The number of defined 1403 printers is not limited to two.
+2. **Setup - step 2 - Configure the printers** in your Hercules `.conf` file. Anything printed on these devices is piped to `hercules_1403_pipe`, which writes to the given directory. Giving each printer its own directory prevents race conditions in the conversion program. The number of defined 1403 printers is not limited to two.
 
     ```
     # Printers      anything you print will be piped to a directory
@@ -75,103 +81,89 @@ prt1403 can be used with [SDL Hercules Hyperion](https://github.com/SDL-Hercules
         16:25:33 PRT  00F STARTED   SYSTEM   CLASS = F   SEP
     ```
 
-#### Printing
+5. **Printing** from a CMS user:
 
-From a CMS user, select the spool class of the printer you want to use and print a file:
+    Select the spool class of the printer you want to use and print a file:
 
-```
-spool prt class e
-print profile exec a
-spool prt class f
-print hello c a
-```
+    ```
+    spool prt class e
+    print profile exec a
+    spool prt class f
+    print hello c a
+    ```
 
-On the Hercules console you will see the spool output and the pipe receivers starting:
+    On the Hercules console you will see the spool output and the pipe receivers starting:
 
-```
-16:31:52 PRT  00E OUTPUT OF CMSUSER  FILE  = 0054 RECDS= 000014 COPY= 01  E PRT
-16:32:01 PRT  00F OUTPUT OF CMSUSER  FILE  = 0055 RECDS= 000005 COPY= 01  F PRT
-```
+    ```
+    16:31:52 PRT  00E OUTPUT OF CMSUSER  FILE  = 0054 RECDS= 000014 COPY= 01  E PRT
+    16:32:01 PRT  00F OUTPUT OF CMSUSER  FILE  = 0055 RECDS= 000005 COPY= 01  F PRT
+    ```
 
-On the host, each printed file is stored as a `.spool` file named after the device and a timestamp (`yymmdd-hhmmss-random`):
+    On the host, each printed file is stored as a `.spool` file named after the device and a timestamp (`yymmdd-hhmmss-random`):
 
-```
-prt/prt_00F:
--rw-rw-r-- 1 acid acid 12778 Nov 19 16:32 261119-162457-6079.spool
+    ```
+    prt/prt_00F:
+    -rw-rw-r-- 1 acid acid 12778 Nov 19 16:32 261119-162457-6079.spool
 
-prt/prt_00E:
--rw-rw-r-- 1 acid acid 12966 Nov 19 16:31 261119-162457-86b3.spool
-```
+    prt/prt_00E:
+    -rw-rw-r-- 1 acid acid 12966 Nov 19 16:31 261119-162457-86b3.spool
+    ```
 
-#### Converting to PDF
+6. **Convertion to PDF** starts when the printer is re-initialized with `devinit` on the Hercules console or when the running mainframe OS is shut down and Hercules exited. This closes the pipe, after which prt1403 converts the spooled listing:
 
-The conversion to PDF starts when the printer is re-initialized with `devinit` on the Hercules console or when the running OS is shut down and Hercules exited. This closes the pipe, after which prt1403 converts the spooled listing:
+    ```
+    devinit 00E
 
-```
-devinit 00E
+    HHC01114I 0:000E Printer: sending pipe receiver with pid 29698 signal 15
+    HHC01107I 0:000E Printer: pipe receiver with pid 29698 terminating
+    HHC01106I 0:000E Printer: pipe receiver with pid 32034 starting
+    HHC02245I 0:000E device initialized
+    16:36:18 [MSG] HERCULES PRINTER SYSTEM: CREATING LOCAL SPOOL DIRECTORY ./prt/prt_00E
+    16:36:18 [MSG] HERCULES PRINTER SYSTEM: REMOVING STALE TEMPORARY FILES IN ./prt/prt_00E
+    16:36:18 [MSG] HERCULES PRINTER SYSTEM: REMOVING STALE TEMPORARY FILES IN ./prt/prt_00E READY
+    16:36:18 [MSG] HERCULES PRINTER SYSTEM: CONVERTING TRAILING SPOOL FILES IN ./prt/prt_00E
+    16:36:18 [MSG] HERCULES PRINTER SYSTEM: CREATING LISTING FILE ./prt/prt_00E/261119-162457-86b3.lst
+    16:36:18 [MSG] HERCULES PRINTER SYSTEM: CREATING LISTING FILE ./prt/prt_00E/261119-162457-86b3.lst READY
+    16:36:18 [MSG] HERCULES PRINTER SYSTEM: CREATING PDF FILE ./prt/prt_00E/261119-162457-86b3.pdf
+    16:36:19 [MSG] HERCULES PRINTER SYSTEM: CREATING PDF FILE ./prt/prt_00E/261119-162457-86b3.pdf READY
+    16:36:19 [MSG] HERCULES PRINTER SYSTEM: CONVERTING TRAILING SPOOL FILES IN ./prt/prt_00E READY
+    16:36:19 [MSG] HERCULES PRINTER SYSTEM: CREATING SPOOL FILE ./prt/prt_00E/261119-163618-d01d.spool
+    16:36:19 [MSG] HERCULES PRINTER SYSTEM: CREATING SPOOL FILE ./prt/prt_00E/261119-163618-d01d.spool READY
+    16:36:19 [MSG] HERCULES PRINTER SYSTEM: RECEIVING DATA FROM STDIN INTO ./prt/prt_00E/261119-163618-d01d.spool
 
-HHC01114I 0:000E Printer: sending pipe receiver with pid 29698 signal 15
-HHC01107I 0:000E Printer: pipe receiver with pid 29698 terminating
-HHC01106I 0:000E Printer: pipe receiver with pid 32034 starting
-HHC02245I 0:000E device initialized
-16:36:18 [MSG] HERCULES PRINTER SYSTEM: CREATING LOCAL SPOOL DIRECTORY ./prt/prt_00E
-16:36:18 [MSG] HERCULES PRINTER SYSTEM: REMOVING STALE TEMPORARY FILES IN ./prt/prt_00E
-16:36:18 [MSG] HERCULES PRINTER SYSTEM: REMOVING STALE TEMPORARY FILES IN ./prt/prt_00E READY
-16:36:18 [MSG] HERCULES PRINTER SYSTEM: CONVERTING TRAILING SPOOL FILES IN ./prt/prt_00E
-16:36:18 [MSG] HERCULES PRINTER SYSTEM: CREATING LISTING FILE ./prt/prt_00E/261119-162457-86b3.lst
-16:36:18 [MSG] HERCULES PRINTER SYSTEM: CREATING LISTING FILE ./prt/prt_00E/261119-162457-86b3.lst READY
-16:36:18 [MSG] HERCULES PRINTER SYSTEM: CREATING PDF FILE ./prt/prt_00E/261119-162457-86b3.pdf
-16:36:19 [MSG] HERCULES PRINTER SYSTEM: CREATING PDF FILE ./prt/prt_00E/261119-162457-86b3.pdf READY
-16:36:19 [MSG] HERCULES PRINTER SYSTEM: CONVERTING TRAILING SPOOL FILES IN ./prt/prt_00E READY
-16:36:19 [MSG] HERCULES PRINTER SYSTEM: CREATING SPOOL FILE ./prt/prt_00E/261119-163618-d01d.spool
-16:36:19 [MSG] HERCULES PRINTER SYSTEM: CREATING SPOOL FILE ./prt/prt_00E/261119-163618-d01d.spool READY
-16:36:19 [MSG] HERCULES PRINTER SYSTEM: RECEIVING DATA FROM STDIN INTO ./prt/prt_00E/261119-163618-d01d.spool
+    devinit 00F
 
-devinit 00F
+    HHC01114I 0:000F Printer: sending pipe receiver with pid 29700 signal 15
+    HHC01107I 0:000F Printer: pipe receiver with pid 29700 terminating
+    HHC01106I 0:000F Printer: pipe receiver with pid 32052 starting
+    HHC02245I 0:000F device initialized
+    16:36:28 [MSG] HERCULES PRINTER SYSTEM: CREATING LOCAL SPOOL DIRECTORY ./prt/prt_00F
+    16:36:28 [MSG] HERCULES PRINTER SYSTEM: REMOVING STALE TEMPORARY FILES IN ./prt/prt_00F
+    16:36:28 [MSG] HERCULES PRINTER SYSTEM: REMOVING STALE TEMPORARY FILES IN ./prt/prt_00F READY
+    16:36:28 [MSG] HERCULES PRINTER SYSTEM: CONVERTING TRAILING SPOOL FILES IN ./prt/prt_00F
+    16:36:28 [MSG] HERCULES PRINTER SYSTEM: CREATING LISTING FILE ./prt/prt_00F/261119-162457-6079.lst
+    16:36:28 [MSG] HERCULES PRINTER SYSTEM: CREATING LISTING FILE ./prt/prt_00F/261119-162457-6079.lst READY
+    16:36:28 [MSG] HERCULES PRINTER SYSTEM: CREATING PDF FILE ./prt/prt_00F/261119-162457-6079.pdf
+    16:36:29 [MSG] HERCULES PRINTER SYSTEM: CREATING PDF FILE ./prt/prt_00F/261119-162457-6079.pdf READY
+    16:36:29 [MSG] HERCULES PRINTER SYSTEM: CONVERTING TRAILING SPOOL FILES IN ./prt/prt_00F READY
+    16:36:29 [MSG] HERCULES PRINTER SYSTEM: CREATING SPOOL FILE ./prt/prt_00F/261119-163628-4fbd.spool
+    16:36:29 [MSG] HERCULES PRINTER SYSTEM: CREATING SPOOL FILE ./prt/prt_00F/261119-163628-4fbd.spool READY
+    16:36:29 [MSG] HERCULES PRINTER SYSTEM: RECEIVING DATA FROM STDIN INTO ./prt/prt_00F/261119-163628-4fbd.spool
+    ```
 
-HHC01114I 0:000F Printer: sending pipe receiver with pid 29700 signal 15
-HHC01107I 0:000F Printer: pipe receiver with pid 29700 terminating
-HHC01106I 0:000F Printer: pipe receiver with pid 32052 starting
-HHC02245I 0:000F device initialized
-16:36:28 [MSG] HERCULES PRINTER SYSTEM: CREATING LOCAL SPOOL DIRECTORY ./prt/prt_00F
-16:36:28 [MSG] HERCULES PRINTER SYSTEM: REMOVING STALE TEMPORARY FILES IN ./prt/prt_00F
-16:36:28 [MSG] HERCULES PRINTER SYSTEM: REMOVING STALE TEMPORARY FILES IN ./prt/prt_00F READY
-16:36:28 [MSG] HERCULES PRINTER SYSTEM: CONVERTING TRAILING SPOOL FILES IN ./prt/prt_00F
-16:36:28 [MSG] HERCULES PRINTER SYSTEM: CREATING LISTING FILE ./prt/prt_00F/261119-162457-6079.lst
-16:36:28 [MSG] HERCULES PRINTER SYSTEM: CREATING LISTING FILE ./prt/prt_00F/261119-162457-6079.lst READY
-16:36:28 [MSG] HERCULES PRINTER SYSTEM: CREATING PDF FILE ./prt/prt_00F/261119-162457-6079.pdf
-16:36:29 [MSG] HERCULES PRINTER SYSTEM: CREATING PDF FILE ./prt/prt_00F/261119-162457-6079.pdf READY
-16:36:29 [MSG] HERCULES PRINTER SYSTEM: CONVERTING TRAILING SPOOL FILES IN ./prt/prt_00F READY
-16:36:29 [MSG] HERCULES PRINTER SYSTEM: CREATING SPOOL FILE ./prt/prt_00F/261119-163628-4fbd.spool
-16:36:29 [MSG] HERCULES PRINTER SYSTEM: CREATING SPOOL FILE ./prt/prt_00F/261119-163628-4fbd.spool READY
-16:36:29 [MSG] HERCULES PRINTER SYSTEM: RECEIVING DATA FROM STDIN INTO ./prt/prt_00F/261119-163628-4fbd.spool
-```
+    On the host, each converted file is stored as a `.pdf` file named after the device and a timestamp (`yymmdd-hhmmss-random`) and a new `.spool` file is opened for the printer:
 
-On the host, each converted file is stored as a `.pdf` file named after the device and a timestamp (`yymmdd-hhmmss-random`) and a new `.spool` file is opened for the printer:
+    ```
+    prt/prt_00F:
+    -rw-rw-r-- 1 acid acid     0 Nov 19 16:36 261119-163628-4fbd.spool
+    -rw-rw-r-- 1 acid acid 32572 Nov 19 16:36 261119-162457-6079.pdf
 
-```
-prt/prt_00F:
--rw-rw-r-- 1 acid acid     0 Nov 19 16:36 261119-163628-4fbd.spool
--rw-rw-r-- 1 acid acid 32572 Nov 19 16:36 261119-162457-6079.pdf
+    prt/prt_00E:
+    -rw-rw-r-- 1 acid acid     0 Nov 19 16:36 261119-163618-d01d.spool
+    -rw-rw-r-- 1 acid acid 31661 Nov 19 16:36 261119-162457-86b3.pdf
+    ```
 
-prt/prt_00E:
--rw-rw-r-- 1 acid acid     0 Nov 19 16:36 261119-163618-d01d.spool
--rw-rw-r-- 1 acid acid 31661 Nov 19 16:36 261119-162457-86b3.pdf
-```
-
-The resulting PDF files appear in the printer's host directory where the `.lst` files were before the conversion.
-
-### Using prt1403 with DosBox-X
-
-For instructions on configuring DosBox-X to use prt1403, please refer to the following video: [![Retro printing with DosBox-x](https://img.youtube.com/vi/yY5HkZ3TIJM/0.jpg)](https://youtu.be/yY5HkZ3TIJM)
-
-### Using prt1403 with Geany
-
-To configure Geany:
-
-- In the menu, go to `Edit -> Preferences -> Printing`
-- Select `Use an external command for printing`
-- Set the command to: `$HOME/.local/bin/prt1403 -e -y -u GEANY -j %e -o "%p/%e.pdf" "%p/%f"`
+    The resulting PDF files appear in the printer's host directory where the `.lst` files were before the conversion.
 
 ---
 
