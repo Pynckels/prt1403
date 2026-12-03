@@ -4,180 +4,33 @@ Print a text file to PDF in IBM 1403 retro style
 
 ![Fortran source code example](tests/testOut/test2.png)
 
-## Note
+---
 
-This is a work in progress, constructive comments are appreciated.
+### Index
+
+- [Installing](#Installing)
+  - [Linux](#Linux)
+  - [Mac](#Mac)
+  - [Windows](#Windows)
+- [Syntax](#Syntax)
+- [Examples](#Examples)
+- [Fonts](#Fonts)
+- [Lines per inch](#Lines-per-inch)
+- [Print multiple files from stdin](#Print-multiple-files-from-stdin)
+- [Print multiple listings from a file](#Print-multiple-listings-from-a-file)
+- [Using prt1403 with DosBox-X](#Using-prt1403-with-DosBox-X)
+- [Using prt1403 with Geany](#Using-prt1403-with-Geany)
+- [Using prt1403 with SDL Hercules Hyperion (PIPELINE mode)](#Using-prt1403-with-SDL-Hercules-Hyperion-PIPELINE-mode)
+- [Using prt1403 with SDL Hercules Hyperion (SOCKDEV mode)](#Using-prt1403-with-SDL-Hercules-Hyperion-SOCKDEV-mode)
+- [License](#License)
+- [Acknowledgements](#Acknowledgements)
+- [Contributors](#Contributors)
 
 ---
 
-## Examples
+### Installing
 
-Examples of what can be done with prt1403 can be found at https://github.com/Pynckels/prt1403/tree/main/tests/testOut
-
-The commands to create the examples can be found at https://github.com/Pynckels/prt1403/blob/main/tests/runtests.sh
-
-### Using prt1403 with SDL Hercules Hyperion (in SOCKDEV mode)
-
-**This is a work in progress. Constructive comments are appreciated.**
-
-### Using prt1403 with SDL Hercules Hyperion (in PIPELINE mode)
-
-prt1403 can be used with [SDL Hercules Hyperion](https://github.com/SDL-Hercules-390/hyperion) to turn the output of an emulated 1403 printer into PDF files. Hercules pipes everything printed on a device to the helper program `hercules_prt1403_pipe`, which saves it as a `.spool` file in a host directory. When the printer is re-initialized with `devinit`, the spooled file is converted to a `.pdf` file with `prt1403`.
-
-#### Setup
-
-1. **Install the helper program.** Copy `hercules_1403_pipe` to a directory in your `PATH`. The Linux install below shows exactly this.
-
-2. **Configure the printers** in your Hercules `.conf` file. Anything printed on these devices is piped to `hercules_1403_pipe`, which writes to the given directory. Giving each printer its own directory prevents race conditions in the conversion program. The number of defined 1403 printers is not limited to two.
-
-    ```
-    # Printers      anything you print will be piped to a directory
-    #               Giving each printer its own directory can prevent
-    #               racing conditions in the conversion program
-    000E    1403    "| hercules_1403_pipe 00E ./prt/prt_00E"
-    000F    1403    "| hercules_1403_pipe 00F ./prt/prt_00F"
-    ```
-
-3. **At boot** the hercules hardware console shows
-
-    ```
-    16:24:57 [MSG] HERCULES PRINTER SYSTEM: CREATING LOCAL SPOOL DIRECTORY ./prt/prt_00E
-    16:24:57 [MSG] HERCULES PRINTER SYSTEM: REMOVING STALE TEMPORARY FILES IN ./prt/prt_00E
-    16:24:57 [MSG] HERCULES PRINTER SYSTEM: REMOVING STALE TEMPORARY FILES IN ./prt/prt_00E READY
-    16:24:57 [MSG] HERCULES PRINTER SYSTEM: CONVERTING TRAILING SPOOL FILES IN ./prt/prt_00E
-    16:24:57 [MSG] HERCULES PRINTER SYSTEM: CONVERTING TRAILING SPOOL FILES IN ./prt/prt_00E READY
-    16:24:57 [MSG] HERCULES PRINTER SYSTEM: CREATING SPOOL FILE ./prt/prt_00E/261119-162457-86b3.spool
-    16:24:57 [MSG] HERCULES PRINTER SYSTEM: CREATING SPOOL FILE ./prt/prt_00E/261119-162457-86b3.spool READY
-    16:24:57 [MSG] HERCULES PRINTER SYSTEM: RECEIVING DATA FROM STDIN INTO ./prt/prt_00E/261119-162457-86b3.spool
-  
-    16:24:57 [MSG] HERCULES PRINTER SYSTEM: CREATING LOCAL SPOOL DIRECTORY ./prt/prt_00F
-    16:24:57 [MSG] HERCULES PRINTER SYSTEM: REMOVING STALE TEMPORARY FILES IN ./prt/prt_00F
-    16:24:57 [MSG] HERCULES PRINTER SYSTEM: REMOVING STALE TEMPORARY FILES IN ./prt/prt_00F READY
-    16:24:57 [MSG] HERCULES PRINTER SYSTEM: CONVERTING TRAILING SPOOL FILES IN ./prt/prt_00F
-    16:24:57 [MSG] HERCULES PRINTER SYSTEM: CONVERTING TRAILING SPOOL FILES IN ./prt/prt_00F READY
-    16:24:57 [MSG] HERCULES PRINTER SYSTEM: CREATING SPOOL FILE ./prt/prt_00F/261119-162457-6079.spool
-    16:24:57 [MSG] HERCULES PRINTER SYSTEM: CREATING SPOOL FILE ./prt/prt_00F/261119-162457-6079.spool READY
-    16:24:57 [MSG] HERCULES PRINTER SYSTEM: RECEIVING DATA FROM STDIN INTO ./prt/prt_00F/261119-162457-6079.spool
-    ```
-
-4. **Start the printers** on the Hercules hardware console, each with its own spool class:
-
-    ```
-    /START 00E CLASS E
-    /START 00F CLASS F
-    ```
-
-   Check that they are running with:
-
-    ```
-    /QUERY UR
-        16:25:33 PRT  00E STARTED   SYSTEM   CLASS = E   SEP
-        16:25:33 PRT  00F STARTED   SYSTEM   CLASS = F   SEP
-    ```
-
-#### Printing
-
-From a CMS user, select the spool class of the printer you want to use and print a file:
-
-```
-spool prt class e
-print profile exec a
-spool prt class f
-print hello c a
-```
-
-On the Hercules console you will see the spool output and the pipe receivers starting:
-
-```
-16:31:52 PRT  00E OUTPUT OF CMSUSER  FILE  = 0054 RECDS= 000014 COPY= 01  E PRT
-16:32:01 PRT  00F OUTPUT OF CMSUSER  FILE  = 0055 RECDS= 000005 COPY= 01  F PRT
-```
-
-On the host, each printed file is stored as a `.spool` file named after the device and a timestamp (`yymmdd-hhmmss-random`):
-
-```
-prt/prt_00F:
--rw-rw-r-- 1 acid acid 12778 Nov 19 16:32 261119-162457-6079.spool
-
-prt/prt_00E:
--rw-rw-r-- 1 acid acid 12966 Nov 19 16:31 261119-162457-86b3.spool
-```
-
-#### Converting to PDF
-
-The conversion to PDF starts when the printer is re-initialized with `devinit` on the Hercules console or when the running OS is shut down and Hercules exited. This closes the pipe, after which prt1403 converts the spooled listing:
-
-```
-devinit 00E
-
-HHC01114I 0:000E Printer: sending pipe receiver with pid 29698 signal 15
-HHC01107I 0:000E Printer: pipe receiver with pid 29698 terminating
-HHC01106I 0:000E Printer: pipe receiver with pid 32034 starting
-HHC02245I 0:000E device initialized
-16:36:18 [MSG] HERCULES PRINTER SYSTEM: CREATING LOCAL SPOOL DIRECTORY ./prt/prt_00E
-16:36:18 [MSG] HERCULES PRINTER SYSTEM: REMOVING STALE TEMPORARY FILES IN ./prt/prt_00E
-16:36:18 [MSG] HERCULES PRINTER SYSTEM: REMOVING STALE TEMPORARY FILES IN ./prt/prt_00E READY
-16:36:18 [MSG] HERCULES PRINTER SYSTEM: CONVERTING TRAILING SPOOL FILES IN ./prt/prt_00E
-16:36:18 [MSG] HERCULES PRINTER SYSTEM: CREATING LISTING FILE ./prt/prt_00E/261119-162457-86b3.lst
-16:36:18 [MSG] HERCULES PRINTER SYSTEM: CREATING LISTING FILE ./prt/prt_00E/261119-162457-86b3.lst READY
-16:36:18 [MSG] HERCULES PRINTER SYSTEM: CREATING PDF FILE ./prt/prt_00E/261119-162457-86b3.pdf
-16:36:19 [MSG] HERCULES PRINTER SYSTEM: CREATING PDF FILE ./prt/prt_00E/261119-162457-86b3.pdf READY
-16:36:19 [MSG] HERCULES PRINTER SYSTEM: CONVERTING TRAILING SPOOL FILES IN ./prt/prt_00E READY
-16:36:19 [MSG] HERCULES PRINTER SYSTEM: CREATING SPOOL FILE ./prt/prt_00E/261119-163618-d01d.spool
-16:36:19 [MSG] HERCULES PRINTER SYSTEM: CREATING SPOOL FILE ./prt/prt_00E/261119-163618-d01d.spool READY
-16:36:19 [MSG] HERCULES PRINTER SYSTEM: RECEIVING DATA FROM STDIN INTO ./prt/prt_00E/261119-163618-d01d.spool
-
-devinit 00F
-
-HHC01114I 0:000F Printer: sending pipe receiver with pid 29700 signal 15
-HHC01107I 0:000F Printer: pipe receiver with pid 29700 terminating
-HHC01106I 0:000F Printer: pipe receiver with pid 32052 starting
-HHC02245I 0:000F device initialized
-16:36:28 [MSG] HERCULES PRINTER SYSTEM: CREATING LOCAL SPOOL DIRECTORY ./prt/prt_00F
-16:36:28 [MSG] HERCULES PRINTER SYSTEM: REMOVING STALE TEMPORARY FILES IN ./prt/prt_00F
-16:36:28 [MSG] HERCULES PRINTER SYSTEM: REMOVING STALE TEMPORARY FILES IN ./prt/prt_00F READY
-16:36:28 [MSG] HERCULES PRINTER SYSTEM: CONVERTING TRAILING SPOOL FILES IN ./prt/prt_00F
-16:36:28 [MSG] HERCULES PRINTER SYSTEM: CREATING LISTING FILE ./prt/prt_00F/261119-162457-6079.lst
-16:36:28 [MSG] HERCULES PRINTER SYSTEM: CREATING LISTING FILE ./prt/prt_00F/261119-162457-6079.lst READY
-16:36:28 [MSG] HERCULES PRINTER SYSTEM: CREATING PDF FILE ./prt/prt_00F/261119-162457-6079.pdf
-16:36:29 [MSG] HERCULES PRINTER SYSTEM: CREATING PDF FILE ./prt/prt_00F/261119-162457-6079.pdf READY
-16:36:29 [MSG] HERCULES PRINTER SYSTEM: CONVERTING TRAILING SPOOL FILES IN ./prt/prt_00F READY
-16:36:29 [MSG] HERCULES PRINTER SYSTEM: CREATING SPOOL FILE ./prt/prt_00F/261119-163628-4fbd.spool
-16:36:29 [MSG] HERCULES PRINTER SYSTEM: CREATING SPOOL FILE ./prt/prt_00F/261119-163628-4fbd.spool READY
-16:36:29 [MSG] HERCULES PRINTER SYSTEM: RECEIVING DATA FROM STDIN INTO ./prt/prt_00F/261119-163628-4fbd.spool
-```
-
-On the host, each converted file is stored as a `.pdf` file named after the device and a timestamp (`yymmdd-hhmmss-random`) and a new `.spool` file is opened for the printer:
-
-```
-prt/prt_00F:
--rw-rw-r-- 1 acid acid     0 Nov 19 16:36 261119-163628-4fbd.spool
--rw-rw-r-- 1 acid acid 32572 Nov 19 16:36 261119-162457-6079.pdf
-
-prt/prt_00E:
--rw-rw-r-- 1 acid acid     0 Nov 19 16:36 261119-163618-d01d.spool
--rw-rw-r-- 1 acid acid 31661 Nov 19 16:36 261119-162457-86b3.pdf
-```
-
-The resulting PDF files appear in the printer's host directory where the `.lst` files were before the conversion.
-
-### Using prt1403 with DosBox-X
-
-For instructions on configuring DosBox-X to use prt1403, please refer to the following video: [![Retro printing with DosBox-x](https://img.youtube.com/vi/yY5HkZ3TIJM/0.jpg)](https://youtu.be/yY5HkZ3TIJM)
-
-### Using prt1403 with Geany
-
-To configure Geany:
-
-- In the menu, go to `Edit -> Preferences -> Printing`
-- Select `Use an external command for printing`
-- Set the command to: `$HOME/.local/bin/prt1403 -e -y -u GEANY -j %e -o "%p/%e.pdf" "%p/%f"`
-
----
-
-## Installing
-
-### Linux
+#### Linux
 
 The easiest way to install prt1403 is as follows.
 
@@ -196,11 +49,11 @@ The easiest way to install prt1403 is as follows.
 
 If running the program does not function, logging out and back in can help to update your $PATH.
 
-### Mac
+#### Mac
 
 Contact me and we'll cook something up together.
 
-### Windows
+#### Windows
 
 This program has been tested under Windows 7. The way to install is as follows.
 
@@ -218,7 +71,7 @@ This program has been tested under Windows 7. The way to install is as follows.
 
 ---
 
-## Syntax
+### Syntax
 
 To get the command line syntax the -h and the --help option can be used.
 
@@ -261,7 +114,15 @@ This results in the following information.
 
 ---
 
-## Fonts
+### Examples
+
+Examples of what can be done with prt1403 can be found at https://github.com/Pynckels/prt1403/tree/main/tests/testOut
+
+The commands to create the examples can be found at https://github.com/Pynckels/prt1403/blob/main/tests/runtests.sh
+
+---
+
+### Fonts
 
 The default font is `FONTMONO` (IBMPlexMono-Regular.ttf) which comes with this program.
 
@@ -287,7 +148,7 @@ This looks like:
 
 ---
 
-## Lines per inch
+### Lines per inch
 
 Like the real 1403 carriage, prt1403 can print at 6 or 8 lines per inch. The default is 6 LPI (66 lines per 11" page, 60 lines of text under the header). With -L/--lpi 8 a page holds 88 lines (80 lines of text under the header), lining up with the 1-80 scale on the right margin of the form. At 8 LPI the characters are squashed vertically so they fit the tighter line spacing while keeping 10 characters per inch.
 
@@ -295,7 +156,7 @@ Like the real 1403 carriage, prt1403 can print at 6 or 8 lines per inch. The def
 
 ---
 
-## Print multiple files from stdin
+### Print multiple files from stdin
 
 The input of prt1403 can be a file or the standard input (stdin). To send a file to prt1403 through stdin, one can use the command:
 
@@ -315,13 +176,197 @@ To get input from the stdin stream and send output to the stdout stream, one can
 
 ---
 
-## Print multiple listings from a file
+### Print multiple listings from a file
 
-It is possible to print multiple listings, each with their own separator page and number from a single file. In that case, each listing has to be separated from the next listing with a file separator (FS, 0x1C) character. An example can be found at tests/testIn/test5.asc
+It is possible to print multiple listings, each with their own separator page and number from a single file. In that case, each listing has to be separated from the next listing with a file separator (FS, 0x1C) character. An example can be found at https://github.com/Pynckels/prt1403/blob/main/tests/testIn/test5.asc
 
 ---
 
-## License
+### Using prt1403 with DosBox-X
+
+For instructions on configuring DosBox-X to use prt1403, please refer to the following video:
+
+[![Retro printing with DosBox-x](https://img.youtube.com/vi/yY5HkZ3TIJM/0.jpg)](https://youtu.be/yY5HkZ3TIJM)
+
+---
+
+### Using prt1403 with Geany
+
+To configure Geany:
+
+- In the menu, go to `Edit -> Preferences -> Printing`
+- Select `Use an external command for printing`
+- Set the command to: `$HOME/.local/bin/prt1403 -e -y -u GEANY -j %e -o "%p/%e.pdf" "%p/%f"`
+
+---
+
+### Using prt1403 with SDL Hercules Hyperion (PIPELINE mode)
+
+prt1403 can be used with [SDL Hercules Hyperion](https://github.com/SDL-Hercules-390/hyperion) to turn the output of an emulated 1403 printer into PDF files.
+
+In pipeline mode Hercules pipes everything printed on a device to the helper program `hercules_prt1403_pipe`, which saves it as a `.spool` file in a host directory. When the printer is re-initialized with `devinit`, the spooled file is converted to a `.pdf` file with `prt1403`.
+
+1. **Setup - Step 1 - Install the printer programs.** After completing the [general installation procedure](#Installing), copy `hercules_1403_pipe` and `prt1403` into the working directory from which you’ll launch the Hercules simulator. These files need to be in that directory because Hercules does not use the `PATH` when searching for programs.
+
+2. **Setup - step 2 - Configure the printers** in your Hercules `.conf` file. Anything printed on these devices is piped to `hercules_1403_pipe`, which writes to the given directory. Giving each printer its own directory prevents race conditions in the conversion program. The number of defined 1403 printers is not limited to two.
+
+    ```
+    # Printers      anything you print will be piped to a directory
+    #               Giving each printer its own directory can prevent
+    #               racing conditions in the conversion program
+    000E    1403    "| ./hercules_1403_pipe 00E ./prt/prt_00E"
+    000F    1403    "| ./hercules_1403_pipe 00F ./prt/prt_00F"
+    ```
+
+3. **Setup - step 3 - Configure the print paper and layout** by changing line 25 of the `hercules_prt1403_pipe` file. The possible parameters can be found in the [Syntax](#Syntax) section.
+
+    ```
+    PRT1403 = "prt1403 -y -c GREEN -n -s WIDE -o {outfile} {infile}"
+    ```
+
+    To use a different printer layout per printer the file `hercules_prt1403_pipe` can be copied to a new file in the working directory (e.g. `layout1`). Then line 25 of the new file can be changed and the .conf file can be changed to use for instance `./layout1 00F ./prt/prt_00F"` in stead of `./hercules_1403_pipe 00F ./prt/prt_00F"`
+
+4. **Start the printers** on the Hercules hardware console, each with its own spool class:
+
+    ```
+    /START 00E CLASS E
+    /START 00F CLASS F
+    ```
+
+   Check that they are running with:
+
+    ```
+    /QUERY UR
+        16:25:33 PRT  00E STARTED   SYSTEM   CLASS = E   SEP
+        16:25:33 PRT  00F STARTED   SYSTEM   CLASS = F   SEP
+    ```
+
+5. **Printing** from a CMS user:
+
+    Select the spool class of the printer you want to use and print a file:
+
+    ```
+    spool prt class e
+    print profile exec a
+    spool prt class f
+    print hello c a
+    ```
+
+    To monitor hercules spool files in the host directory, running the following command in a command prompt window from the working directory can be useful:
+
+    ```
+    watch ls -lr prt/*
+    ```
+
+    On the host, each printed file is stored as a `.spool` file named after the device and a timestamp (`yymmdd-hhmmss-random`):
+
+    ```
+    prt/prt_00F:
+    -rw-rw-r-- 1 acid acid 12778 Nov 19 16:32 261119-162457-6079.spool
+
+    prt/prt_00E:
+    -rw-rw-r-- 1 acid acid 12966 Nov 19 16:31 261119-162457-86b3.spool
+    ```
+
+6. **Conversion to PDF** begins when the printer is reinitialized with `devinit` from the Hercules console, or when the running mainframe OS is shut down and Hercules is exited. This closes the pipe, after which `prt1403` converts the spooled listing. You can think of it as an operator in the computer room loading the correct paper and printing all files spooled to a particular printer class:
+
+    ```
+    devinit 00E
+    devinit 00F
+    ```
+
+    On the host, each converted file is stored as a `.pdf` file with a timestamp (`yymmdd-hhmmss-random`) as name. Then a new `.spool` file is opened for the printer. The resulting `.pdf` files appear in the printer's host directory where the `.spool` files were before the conversion:
+
+    ```
+    prt/prt_00F:
+    -rw-rw-r-- 1 acid acid     0 Nov 19 16:36 261119-163628-4fbd.spool
+    -rw-rw-r-- 1 acid acid 32572 Nov 19 16:36 261119-162457-6079.pdf
+
+    prt/prt_00E:
+    -rw-rw-r-- 1 acid acid     0 Nov 19 16:36 261119-163618-d01d.spool
+    -rw-rw-r-- 1 acid acid 31661 Nov 19 16:36 261119-162457-86b3.pdf
+    ```
+
+---
+
+### Using prt1403 with SDL Hercules Hyperion (SOCKDEV mode)
+
+prt1403 can be used with [SDL Hercules Hyperion](https://github.com/SDL-Hercules-390/hyperion) to turn the output of an emulated 1403 printer into PDF files.
+
+https://github.com/user-attachments/assets/2feefa1a-f39f-4d8f-bea2-8ca3442b7790
+
+In sockdev mode Hercules sends everything that is printed on a device to an IP socket. The program `hercules_1403_sockdev` can be used to capture the spooled contents and save it to a `.spool` file in a host directory. When the printer is re-initialized with `devinit`, the spooled contents is converted to a `.pdf` file with `prt1403`.
+
+1. **Setup - Step 1 - Configure the printers** in your Hercules `.conf` file. Anything printed on these devices is spooled to a designated IP port.
+
+    ```
+    # Printers      anything you print will be spooled to an IP port.
+    #               Each printer must be given its own port number.
+    000E    1403    127.0.0.1:1403 sockdev
+    000F    1403    127.0.0.1:1404 sockdev
+    ```
+
+2. **Setup - step 2 - Configure the print paper and layout** by changing line 25 of the `hercules_prt1403_sockdev` file. The possible parameters can be found in the [Syntax](#Syntax) section.
+
+    ```
+    PRT1403 = "prt1403 -y -c GREEN -n -s WIDE -o {outfile} {infile}"
+    ```
+
+    To use a different printer layout per printer the file `hercules_prt1403_sockdev` can be copied to a new file in the PATH (e.g. `layout1`). Then line 25 of the new file can be changed. Further on, the program `layout1` can be used in stead of `hercules_prt1403_sockdev` in the command line window for one or more printers.
+
+3. **Start the printers on the Hercules hardware console.** Each printer gets its own spool class:
+
+
+    ```
+    /START 00E CLASS E
+    /START 00F CLASS F
+    ```
+
+   Check that they are running with:
+
+    ```
+    /QUERY UR
+        16:25:33 PRT  00E STARTED   SYSTEM   CLASS = E   SEP
+        16:25:33 PRT  00F STARTED   SYSTEM   CLASS = F   SEP
+    ```
+
+4. **Start the printers on the host system** by running `hercules_prt1403_sockdev` in a command line window. The command `hercules_1403_sockdev --help` shows the necessary parameter information.
+
+    In a first command line window the following command can be used:
+
+    ```
+    hercules_1403_sockdev 127.0.0.1 1403 1 ./prt/prt_00E
+    ```
+
+    and in a second command line window the following command can be used:
+
+    ```
+    hercules_1403_sockdev 127.0.0.1 1404 1 ./prt/prt_00F
+    ```
+
+5. **Printing** from a CMS user:
+
+    Select the spool class of the printer you want to use and print a file:
+
+    ```
+    spool prt class e
+    print profile exec a
+    spool prt class f
+    print hello c a
+    ```
+
+6. **Conversion to PDF** begins when the printer is reinitialized with `devinit` from the Hercules console, or when the running mainframe OS is shut down and Hercules is exited. This closes/resets the IP socket, after which `prt1403` converts the spooled listing. You can think of it as an operator in the computer room loading the correct paper and printing all files spooled to a particular printer class:
+
+    ```
+    devinit 00E
+    devinit 00F
+    ```
+
+    On the host, each converted file is stored as a `.pdf` file with a timestamp (`yymmdd-hhmmss-random`) as name. Then a new `.spool` file is opened for the printer. The resulting `.pdf` files appear in the printer's host directory where the `.spool` files were before the conversion.
+
+---
+
+### License
 
 Copyright (c) 2025 by Filip Pynckels
 
@@ -343,7 +388,7 @@ along with prt1403. If not, see <https://www.gnu.org/licenses/>.
 
 ---
 
-## Acknowledgements
+### Acknowledgements
 
 ***virtual1403*** : This project is inspired by, and uses logic from the virutal1403 project of Matthew R. Wilson that can be found at https://github.com/racingmars/virtual1403
 
@@ -353,7 +398,7 @@ along with prt1403. If not, see <https://www.gnu.org/licenses/>.
 
 ---
 
-## Contributors
+### Contributors
 
 Thanks to **[Harry6598](https://github.com/Harry6598)** for testing PRT1403 on Windows 7 and for describing the Windows procedure.
 
