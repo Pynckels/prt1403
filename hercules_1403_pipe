@@ -57,14 +57,12 @@ def _on_sigterm(signum, frame):
 def err(msg):
     """ Error message formatting. """
 
-    ts_hhmmss = datetime.now().strftime("%H:%M:%S")                             # Calculate timestamp
-    print(f"{ts_hhmmss} [ERR] HERCULES PRINTER SYSTEM: " + msg, file=sys.stderr)
+    print(f"[ERR] HERCULES PRINTER SYSTEM: " + msg, file=sys.stderr)
 
 def msg(msg):
-    """ Message formatting. """
+    """ Message formatting, still printing to stderr to show on console """
 
-    ts_hhmmss = datetime.now().strftime("%H:%M:%S")                             # Calculate timestamp
-    print(f"{ts_hhmmss} [MSG] HERCULES PRINTER SYSTEM: " + msg, file=sys.stderr)
+    print(f"[MSG] HERCULES PRINTER SYSTEM: " + msg, file=sys.stderr)
 
 #-------------------------------------------------------------------------------
 
